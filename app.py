@@ -24,8 +24,8 @@ import time
 
 # Set page config
 st.set_page_config(
-    page_title="NitiAI - Government Scheme Assistant",
-    page_icon="🏛️",
+    page_title="🏛️ NitiAI - Government Scheme Assistant",
+    page_icon=":classical_buidling:",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -76,6 +76,19 @@ st.markdown("""
         font-size: 0.8rem;
         color: #e65100;
         margin: 0.5rem 0;
+    }
+    
+    .icon-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .status-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 0;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -159,12 +172,12 @@ def main():
     
     # Initialize agent if not done
     if st.session_state.agent_executor is None:
-        with st.spinner("🔄 Loading AI model and database..."):
+        with st.spinner("Loading AI model and database..."):
             st.session_state.agent_executor = initialize_agent()
     
     # Sidebar for profile setup
     with st.sidebar:
-        st.header("👤 User Profile")
+        st.markdown('<h2>👤 User Profile</h2>', unsafe_allow_html=True)
         
         # Profile setup form
         with st.form("profile_form"):
@@ -174,9 +187,20 @@ def main():
             age = st.number_input("Age", min_value=1, max_value=100, 
                                 value=int(st.session_state.user_profile.age) if st.session_state.user_profile.age else 25)
             
+            # NEW: Gender field
+            gender_options = ["Male", "Female", "Other"]
+            current_gender_index = 0
+            if st.session_state.user_profile.gender:
+                try:
+                    current_gender_index = gender_options.index(st.session_state.user_profile.gender)
+                except ValueError:
+                    current_gender_index = 0
+            
+            gender = st.selectbox("Gender", gender_options, index=current_gender_index)
+
             income = st.selectbox("Annual Income", [
                 "Below 1 Lakh", "1-2 Lakhs", "2-5 Lakhs", 
-                "5-10 Lakhs", "10-20 Lakhs", "Above 20 Lakhs"
+                "5-10 Lakhs", "10-20 Lakhs", "Above 20 Lakhs", "None"
             ], index=1)
             
             location = st.text_input("State/City", 
@@ -190,9 +214,10 @@ def main():
             education = st.text_input("Education (Optional)", 
                                     value=st.session_state.user_profile.education if st.session_state.user_profile.education else "")
             
-            if st.form_submit_button("✅ Update Profile", type="primary"):
+            if st.form_submit_button("Update Profile", type="primary"):
                 st.session_state.user_profile.set_profile(
                     age=str(age),
+                    gender=gender,
                     income=income,
                     location=location,
                     category=category,
@@ -206,8 +231,9 @@ def main():
         if st.session_state.user_profile.is_complete:
             st.markdown(f"""
             <div class="profile-card">
-                <h4>📊 Current Profile</h4>
+                <h4>Current Profile</h4>
                 <p><strong>Age:</strong> {st.session_state.user_profile.age}</p>
+                <p><strong>Gender:</strong> {st.session_state.user_profile.gender}</p>
                 <p><strong>Income:</strong> {st.session_state.user_profile.income}</p>
                 <p><strong>Location:</strong> {st.session_state.user_profile.location}</p>
                 <p><strong>Category:</strong> {st.session_state.user_profile.category}</p>
@@ -216,7 +242,10 @@ def main():
             """, unsafe_allow_html=True)
         
         # Quick action buttons
-        st.subheader("🚀 Quick Actions")
+        st.subheader("Quick Actions")
+        
+        # Quick action buttons
+        st.subheader("Quick Actions")
         
         quick_queries = [
             "What schemes can I apply for?",
@@ -230,12 +259,12 @@ def main():
             if st.button(f"💡 {query}", key=f"quick_{query}", use_container_width=True):
                 if st.session_state.user_profile.is_complete and st.session_state.agent_executor:
                     process_query(query)
-    
+
     # Main chat interface
     col1, col2 = st.columns([3, 1])
     
     with col1:
-        st.subheader("💬 Chat with NitiAI")
+        st.markdown('<h2><i class="fas fa-comments"></i> Chat with NitiAI</h2>', unsafe_allow_html=True)
         
         # Check if profile is complete
         if not st.session_state.user_profile.is_complete:
@@ -248,7 +277,7 @@ def main():
             for i, (query, response, timestamp) in enumerate(st.session_state.chat_history):
                 st.markdown(f"""
                 <div class="chat-message user-message">
-                    <strong>🧑 You ({timestamp}):</strong><br>
+                    <strong><i class="fas fa-user"></i> You ({timestamp}):</strong><br>
                     {query}
                 </div>
                 """, unsafe_allow_html=True)
@@ -268,7 +297,7 @@ def main():
         col_send, col_clear = st.columns([1, 1])
         
         with col_send:
-            if st.button("🚀 Send", type="primary", use_container_width=True):
+            if st.button("Send", type="primary", use_container_width=True):
                 if user_input.strip() and st.session_state.user_profile.is_complete and st.session_state.agent_executor:
                     process_query(user_input.strip())
                 elif not user_input.strip():
@@ -307,18 +336,23 @@ def main():
         - "What benefits does ... offer?"
         - "How much money will I get?"
         """)
-        
+    
+
         # System status
-        st.subheader("🔧 System Status")
+        st.markdown('<h3><i class="fas fa-cog"></i> System Status</h3>', unsafe_allow_html=True)
         
         status_items = [
-            ("👤 Profile", "✅ Complete" if st.session_state.user_profile.is_complete else "❌ Incomplete"),
-            ("🤖 AI Model", "✅ Loaded" if st.session_state.agent_executor else "❌ Not Loaded"),
-            ("📊 Database", "✅ Connected" if st.session_state.vectorstore_loaded else "❌ Disconnected")
+            ("Profile", "✓ Complete" if st.session_state.user_profile.is_complete else "✗ Incomplete", "fas fa-user"),
+            ("AI Model", "✓ Loaded" if st.session_state.agent_executor else "✗ Not Loaded", "fas fa-robot"),
+            ("Database", "✓ Connected" if st.session_state.vectorstore_loaded else "✗ Disconnected", "fas fa-database")
         ]
         
-        for item, status in status_items:
-            st.write(f"{item}: {status}")
+        for item, status, icon_class in status_items:
+            st.markdown(f"""
+            <div class="status-item">
+                <i class="{icon_class}"></i> <strong>{item}:</strong> {status}
+            </div>
+            """, unsafe_allow_html=True)
 
 def process_query(query):
     """Process user query and get AI response"""

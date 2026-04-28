@@ -57,20 +57,6 @@ class SchemeSearchTool(BaseTool):
     class Config:
         arbitrary_types_allowed = True
 
-
-    # def __init__(self, vectorstore, user_profile,**kwargs):
-    #     super().__init__(vectorstore=vectorstore, user_profile=user_profile, **kwargs)
-    #     # self.vectorstore = vectorstore
-    #     # self.user_profile = user_profile
-    #     self.retriever = vectorstore.as_retriever(
-    #         search_type="mmr",
-    #         search_kwargs={
-    #             "k": 5,
-    #             "fetch_k": 20,
-    #             "lambda_mult": 0.7
-    #         }
-    #     )
-
     def model_post_init(self, __context: Any) -> None:
         self.retriever = self.vectorstore.as_retriever(
             search_type="mmr",
@@ -107,7 +93,8 @@ class SchemeSearchTool(BaseTool):
                 # Quick eligibility check based on profile
                 eligibility_text = doc.metadata.get("eligibility", "").lower()
                 user_age = int(self.user_profile.age) if self.user_profile.age and self.user_profile.age.isdigit() else 0
-                user_location = self.user_profile.location.lower() if self.user_profile.location else ""
+                # user_location = self.user_profile.location.lower() if self.user_profile.location else ""
+                user_gender = self.user_profile.gender.lower() if self.user_profile.gender else ""
 
                 # Basic eligibility filtering
                 is_potentially_eligible = True
@@ -118,12 +105,25 @@ class SchemeSearchTool(BaseTool):
                 elif "21" in eligibility_text and "24" in eligibility_text and not (21 <= user_age <= 24):
                     is_potentially_eligible = False
 
-                # Location check (for state-specific schemes)
-                if any(state in eligibility_text for state in ["tamil nadu", "himachal pradesh", "kerala", "maharashtra"]):
-                    if not any(state in user_location for state in ["tamil nadu", "himachal pradesh", "kerala", "maharashtra"]):
-                        # Only mark as ineligible if it's clearly a different state scheme
-                        if "resident" in eligibility_text or "domicile" in eligibility_text:
+                # Gender-specific eligibility check
+                if user_gender:
+                    # Check for women-only schemes
+                    if any(keyword in eligibility_text for keyword in ["women", "female", "girl", "mother", "widow", "pregnant", "maternity"]):
+                        if user_gender not in ["female", "woman"]:
                             is_potentially_eligible = False
+                    
+                    # Check for men-only schemes (less common but exist)
+                    if any(keyword in eligibility_text for keyword in ["male", "men", "father", "husband"]):
+                        if user_gender not in ["male", "man"]:
+                            is_potentially_eligible = False
+                
+
+                # Location check (for state-specific schemes)
+                # if any(state in eligibility_text for state in ["tamil nadu", "himachal pradesh", "kerala", "maharashtra"]):
+                #     if not any(state in user_location for state in ["tamil nadu", "himachal pradesh", "kerala", "maharashtra"]):
+                #         # Only mark as ineligible if it's clearly a different state scheme
+                #         if "resident" in eligibility_text or "domicile" in eligibility_text:
+                #             is_potentially_eligible = False
 
                 if is_potentially_eligible:
                     eligible_schemes.append(scheme_name)

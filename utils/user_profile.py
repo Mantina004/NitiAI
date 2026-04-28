@@ -3,6 +3,7 @@
 class UserProfile:
     def __init__(self):
         self.age = None
+        self.gender = None
         self.income = None
         self.location = None
         self.category = None
@@ -10,8 +11,9 @@ class UserProfile:
         self.education = None
         self.is_complete = False
 
-    def set_profile(self, age, income, location, category, occupation="", education=""):
+    def set_profile(self, gender, age, income, location, category, occupation="", education=""):
         self.age = age
+        self.gender = gender
         self.income = income
         self.location = location
         self.category = category
@@ -23,7 +25,7 @@ class UserProfile:
         if not self.is_complete:
             return ""
 
-        profile = f"Age: {self.age}, Income: {self.income}, Location: {self.location}"
+        profile = f"Gender: {self.gender}, Age: {self.age}, Income: {self.income}, Location: {self.location}"
         if self.category:
             profile += f", Category: {self.category}"
         if self.occupation:
